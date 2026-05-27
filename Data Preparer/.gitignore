@@ -1,0 +1,5 @@
+*.slnx
+.vs
+*.vcxproj
+*.vcxproj.*
+x64
