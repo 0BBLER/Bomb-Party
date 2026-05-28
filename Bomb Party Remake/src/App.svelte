@@ -1,89 +1,100 @@
-<script>
-  import svelteLogo from './assets/svelte.svg'
-  import viteLogo from './assets/vite.svg'
-  import heroImg from './assets/hero.png'
-  import Counter from './lib/Counter.svelte'
+<script lang="ts">
+  import {
+    currentRound,
+    focusInputCallback as focusInput,
+    gameData,
+    init,
+    start,
+    submitWord,
+  } from "./game.svelte";
+  import SettingsMenu from "./lib/components/SettingsMenu.svelte";
+
+  let settingsOpen = $state(true);
+  let guessInput = $state<HTMLInputElement>();
+  let guessInputValue = $state<string>("");
+
+  function startGameCallback(difficulty: number, minTime: number) {
+    settingsOpen = false;
+    if (!start(difficulty, minTime)) {
+      //fail
+      settingsOpen = true;
+    }
+  }
+
+  function submitWordCallback() {
+    if (!guessInput || guessInput.value.length < 1) return;
+    submitWord(guessInput.value);
+    guessInputValue = "";
+  }
+
+  $effect(() => {
+    init();
+    focusInput.invoke = () => {
+      if (guessInput) {
+        guessInput.focus();
+      }
+    };
+  });
 </script>
 
-<section id="center">
-  <div class="hero">
-    <img src={heroImg} class="base" width="170" height="179" alt="" />
-    <img src={svelteLogo} class="framework" alt="Svelte logo" />
-    <img src={viteLogo} class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/App.svelte</code> and save to test <code>HMR</code></p>
-  </div>
-  <Counter />
-</section>
+<div class="p-3 w-screen h-screen flex">
+  {#if settingsOpen}
+    <SettingsMenu startCallback={startGameCallback}></SettingsMenu>
+  {/if}
 
-<div class="ticks"></div>
-
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true">
-      <use href="/icons.svg#documentation-icon"></use>
-    </svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank" rel="noreferrer">
-          <img class="logo" src={viteLogo} alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://svelte.dev/" target="_blank" rel="noreferrer">
-          <img class="button-icon" src={svelteLogo} alt="" />
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true">
-      <use href="/icons.svg#social-icon"></use>
-    </svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li>
-        <a href="https://github.com/vitejs/vite" target="_blank" rel="noreferrer">
-          <svg class="button-icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#github-icon"></use>
-          </svg>
-          GitHub
-        </a>
-      </li>
-      <li>
-        <a href="https://chat.vite.dev/" target="_blank" rel="noreferrer">
-          <svg class="button-icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#discord-icon"></use>
-          </svg>
-          Discord
-        </a>
-      </li>
-      <li>
-        <a href="https://x.com/vite_js" target="_blank" rel="noreferrer">
-          <svg class="button-icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#x-icon"></use>
-          </svg>
-          X.com
-        </a>
-      </li>
-      <li>
-        <a href="https://bsky.app/profile/vite.dev" target="_blank" rel="noreferrer">
-          <svg class="button-icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#bluesky-icon"></use>
-          </svg>
-          Bluesky
-        </a>
-      </li>
-    </ul>
-  </div>
-</section>
-
-<div class="ticks"></div>
-<section id="spacer"></section>
+  {#if gameData.started}
+    <div class="m-auto flex flex-col w-full items-center">
+      <div class="text-8xl text-taupe-200 font-bold">
+        {currentRound.combo}
+      </div>
+      {#if guessInput}
+        <div class="flex flex-row text-taupe-400 font-bold text-2xl">
+          <!-- if the guess contains the combo, highlight it -->
+          {#if guessInputValue.toUpperCase().includes(currentRound.combo)}
+            {@const comboStartIdx = guessInputValue
+              .toUpperCase()
+              .indexOf(currentRound.combo)}
+            <!-- left -->
+            <span
+              >{guessInputValue.toUpperCase().substring(0, comboStartIdx)}</span
+            >
+            <!-- center -->
+            <span
+            class="text-emerald-600"
+              >{guessInputValue
+                .toUpperCase()
+                .substring(
+                  comboStartIdx,
+                  currentRound.combo.length + comboStartIdx,
+                )}</span
+            >
+            <!-- right -->
+            <span
+              >{guessInputValue
+                .toUpperCase()
+                .substring(currentRound.combo.length + comboStartIdx)}</span
+            >
+          {:else}
+            <span>{guessInputValue.toUpperCase()}</span>
+          {/if}
+        </div>
+      {/if}
+    </div>
+    <div class="w-screen absolute bottom-0 left-0 h-20 bg-taupe-700">
+      <input
+        bind:this={guessInput}
+        bind:value={guessInputValue}
+        oninput={(e) => {
+          e.currentTarget.value = e.currentTarget.value.toUpperCase();
+        }}
+        onkeydown={(e) => {
+          if (e.key == "Enter") {
+            submitWordCallback();
+          }
+        }}
+        class="focus:outline-none text-center bg-taupe-600 rounded-lg text-2xl text-taupe-200 block mx-auto mt-4 px-2 py-1"
+        type="text"
+      />
+    </div>
+  {/if}
+</div>
