@@ -34,16 +34,10 @@ export let focusInputCallback = $state({ invoke: () => {} });
 
 async function loadWordData() {
   const frequencies = await (
-    await fetch(
-      "https://raw.githubusercontent.com/0BBLER/Bomb-Party/refs/heads/main/data/freq.txt",
-    )
+    await fetch(`${window.location.pathname}/freq.txt`)
   ).text();
   wordList = (
-    await (
-      await fetch(
-        "https://raw.githubusercontent.com/0BBLER/Bomb-Party/refs/heads/main/data/dict.txt",
-      )
-    ).text()
+    await (await fetch(`${window.location.pathname}/dict.txt`)).text()
   ).split("\n");
   //[freq, word]
   const frequenciesLines = frequencies
